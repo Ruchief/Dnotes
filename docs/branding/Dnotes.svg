@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="1024" height="1024">
+  <title>Dnotes</title>
+  <path d="M20 78V41Q20 20 41 20H78 M178 20H215Q236 20 236 41V78
+           M236 178V215Q236 236 215 236H178 M78 236H41Q20 236 20 215V178"
+        fill="none" stroke="#086564" stroke-width="18" stroke-linecap="round"/>
+  <g transform="rotate(-5 128 135)">
+    <path d="M69 65H101A33 33 0 0 0 167 65H187Q202 65 202 80V190
+             Q202 205 187 205H69Q54 205 54 190V80Q54 65 69 65Z" fill="#067F7C"/>
+    <path d="M80 140H176 M80 165H140" fill="none" stroke="#FFF3D1"
+          stroke-width="13" stroke-linecap="round"/>
+  </g>
+  <circle cx="128" cy="65" r="25" fill="#FFBF08"/>
+</svg>

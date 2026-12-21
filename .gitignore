@@ -1,0 +1,35 @@
+/.venv/
+/.uv-cache/
+/.uv-python/
+/.packaging-tools/
+/build/
+/dist/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+*.py[cod]
+.coverage
+.env
+.env.*
+.idea/
+.vscode/
+
+# Local notebooks, backups and exports
+/data/
+/backups/
+*.db
+*.db-*
+*.sqlite*
+*.dnote
+*.dnotes
+*.log
+
+# Local handoff, working notes and design drafts
+/AGENTS.md
+/docs/DEVELOPMENT_LOG.md
+/docs/Dnotes_HANDOFF.md
+/docs/Dnotes_GitHub_COMPARISON.md
+/docs/adr/
+/docs/design/
+/docs/branding/Dnotes-concept.png
+/docs/branding/Dnotes.ico

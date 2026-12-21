@@ -1,0 +1,1 @@
+"""Dnotes desktop application."""
