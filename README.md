@@ -4,6 +4,8 @@
 
 <h1 align="center">Dnotes</h1>
 
+<p align="center"><strong>简体中文</strong> · <a href="README.en.md">English</a></p>
+
 <p align="center">Windows 离线画布笔记 · 截图识字 · 置顶便签</p>
 
 <p align="center">
