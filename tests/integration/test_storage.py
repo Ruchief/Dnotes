@@ -9,13 +9,14 @@ import subprocess
 import sys
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from uuid import uuid4
 
 import pytest
 
 from dnotes.domain.document import DocumentModel, Placement
 from dnotes.domain.errors import DnotesError
-from dnotes.storage import schema
+from dnotes.storage import database, schema
 from dnotes.storage.database import connect
 from dnotes.storage.repository import NoteRepository
 
@@ -136,6 +137,51 @@ def test_disk_full_and_sqlite_failure_preserve_revision_content_and_index(tmp_pa
             db.execute("DROP TRIGGER test_failed_index")
         assert repository.save_snapshot(updated)
         assert repository.load_note(note.id) == updated
+
+
+@pytest.mark.parametrize("failure", ["transient", "locked", "collision", "disk_full"])
+def test_backup_rename_preserves_data_and_bounds_retries(tmp_path, monkeypatch, failure):
+    destination = tmp_path / "backup"
+    note = example_note()
+    rename = Path.rename
+    attempts = []
+    delays = []
+
+    def simulate_lock(source, target):
+        if target != destination:
+            return rename(source, target)
+        attempts.append(source)
+        if failure == "transient" and len(attempts) > 2:
+            return rename(source, target)
+        if failure == "collision":
+            destination.mkdir()
+            (destination / "existing").write_bytes(b"previous")
+        if failure == "disk_full":
+            raise OSError(errno.ENOSPC, "disk full")
+        error = PermissionError("temporarily locked")
+        error.winerror = 5 if len(attempts) == 1 else 32
+        raise error
+
+    with NoteRepository(tmp_path / "data") as repository:
+        repository.save_snapshot(note)
+        monkeypatch.setattr(Path, "rename", simulate_lock)
+        monkeypatch.setattr(database, "sleep", delays.append)
+        if failure == "transient":
+            assert repository.backup(destination) == destination
+            assert (destination / "manifest.json").is_file()
+            assert len(attempts) == 3 and len(delays) == 2
+        else:
+            with pytest.raises(DnotesError) as exc:
+                repository.backup(destination)
+            assert exc.value.code == ("backup_exists" if failure == "collision" else "storage_io")
+            if failure == "collision":
+                assert (destination / "existing").read_bytes() == b"previous"
+            else:
+                assert not destination.exists()
+            assert len(attempts) == (5 if failure == "locked" else 1)
+        assert len(set(attempts)) == 1 and sum(delays) < 0.5
+        assert not list(tmp_path.glob(".backup-*"))
+        assert repository.load_note(note.id) == note
 
 
 def test_wal_backup_contains_only_referenced_assets_including_history(tmp_path):

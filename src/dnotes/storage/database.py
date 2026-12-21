@@ -4,6 +4,7 @@ import hashlib
 import json
 import sqlite3
 import tempfile
+from time import sleep
 from collections.abc import Iterator
 from contextlib import closing, contextmanager
 from pathlib import Path
@@ -40,6 +41,23 @@ def transaction(connection: sqlite3.Connection) -> Iterator[None]:
         raise
 
 
+def _publish_backup(package: Path, destination: Path) -> None:
+    # On Windows, a newly written directory can briefly be locked even after
+    # SQLite closes. Retry only the final rename, never replace a prior backup.
+    delays = iter((0.025, 0.05, 0.1, 0.2))
+    while True:
+        try:
+            package.rename(destination)
+            return
+        except OSError as error:
+            if destination.exists():
+                raise DnotesError("backup_exists", "备份目标已存在。", True) from error
+            delay = next(delays, None)
+            if delay is None or getattr(error, "winerror", None) not in (5, 32):
+                raise
+            sleep(delay)
+
+
 def backup(connection: sqlite3.Connection, assets: AssetStore, destination: Path) -> Path:
     if destination.exists():
         raise DnotesError("backup_exists", "备份目标已存在。", True)
@@ -60,7 +78,7 @@ def backup(connection: sqlite3.Connection, assets: AssetStore, destination: Path
         (package / "manifest.json").write_text(
             json.dumps(manifest, indent=2) + "\n", encoding="utf-8",
         )
-        package.rename(destination)
+        _publish_backup(package, destination)
     return destination
 
 
